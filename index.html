@@ -227,6 +227,10 @@
       </div>
       <div class="legenda" id="legenda-onda">Sem registros ainda. Seu pulso começa quando você abrir aqui.</div>
     </div>
+    <details class="historico" id="historico-inicio">
+      <summary>Ver o que já escrevi</summary>
+      <div id="lista-historico-inicio"></div>
+    </details>
   </section>
 
   <!-- ===== TELA 2: MISSÃO ===== -->
@@ -533,9 +537,18 @@
   }
 
   // Histórico: o que a pessoa escreveu, para reler sem sair do app.
+  // Desenha nos DOIS lugares: na tela de registro e na tela inicial. Antes só
+  // existia na tela de registro, o que obrigava a registrar um momento novo só
+  // para conseguir reler o que já tinha sido escrito — errado.
   function desenharHistorico(){
+    desenharListaEm("lista-historico");
+    desenharListaEm("lista-historico-inicio");
+  }
+
+  function desenharListaEm(idAlvo){
     var lista = carregar();
-    var alvo = document.getElementById("lista-historico");
+    var alvo = document.getElementById(idAlvo);
+    if(!alvo) return;
     while(alvo.firstChild){ alvo.removeChild(alvo.firstChild); }
 
     if(!lista.length){
@@ -908,6 +921,7 @@
 
   // ---------- INÍCIO ----------
   desenhar("1");
+  desenharHistorico();
 
   // Se já houve registro hoje, mostra o último — nunca bloqueia um novo.
   (function(){
