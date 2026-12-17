@@ -1,1 +1,936 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f7f3ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pulso">
+<title>Pulso</title>
+<style>
+  :root{
+    --terra:#3f3630;
+    --pedra:#6b6259;
+    --areia:#e8e0d5;
+    --papel:#f7f3ec;
+    --musgo:#5c6b52;
+    --argila:#a8705a;
+    --linha:#d6cbbc;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:"Georgia","Times New Roman",serif;
+    background:var(--papel);
+    color:var(--terra);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:24px 18px 48px;
+    line-height:1.55;
+  }
+  .app{width:100%;max-width:430px;display:flex;flex-direction:column;gap:22px}
+
+  header{text-align:center;padding-top:6px}
+  .marca{
+    font-size:13px;letter-spacing:.34em;text-transform:uppercase;
+    color:var(--pedra);font-family:system-ui,sans-serif;font-weight:600;
+  }
+  .sub{font-size:12.5px;color:var(--pedra);font-style:italic;margin-top:6px}
+
+  .tela{display:none;flex-direction:column;gap:18px;animation:entra .35s ease}
+  .tela.ativa{display:flex}
+  @keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .pergunta{font-size:21px;text-align:center;line-height:1.35;padding:6px 0 2px}
+
+  .estados{display:flex;flex-direction:column;gap:10px}
+  .estado{
+    border:1px solid var(--linha);
+    background:#fffdf9;
+    border-radius:12px;
+    padding:15px 17px;
+    font-family:inherit;
+    font-size:16px;
+    color:var(--terra);
+    text-align:left;
+    cursor:pointer;
+    transition:border-color .18s, transform .18s, background .18s;
+    display:flex;align-items:center;gap:12px;
+  }
+  .estado:hover{border-color:var(--argila);transform:translateX(2px)}
+  .estado .ponto{
+    width:9px;height:9px;border-radius:50%;flex-shrink:0;background:var(--argila);opacity:.55;
+  }
+
+  /* Escrita livre: mesmo peso dos estados, mas identidade própria — é uma ação, não um estado. */
+  .estado.escrever{background:#f2ede0;border-style:dashed}
+  .estado.escrever:hover{border-color:var(--musgo)}
+  .estado.escrever .ponto{background:transparent;border:1.5px solid var(--musgo);opacity:.9}
+
+  .missao{background:#fffdf9;border:1px solid var(--linha);border-radius:16px;padding:22px 20px;display:flex;flex-direction:column;gap:15px}
+  .etiqueta{
+    font-family:system-ui,sans-serif;font-size:11px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--argila);font-weight:700;
+  }
+  .missao h2{font-size:20px;line-height:1.3;font-weight:normal}
+  .porque{font-size:14.5px;color:var(--pedra);font-style:italic;border-left:2px solid var(--linha);padding-left:13px}
+  .acao{font-size:16.5px;line-height:1.6}
+  .acao strong{font-weight:700}
+
+  .campo{display:flex;flex-direction:column;gap:8px}
+  .campo-rotulo{
+    font-family:system-ui,sans-serif;font-size:12px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--pedra);font-weight:600;line-height:1.5;
+  }
+  textarea{
+    font-family:inherit;font-size:15.5px;line-height:1.55;color:var(--terra);
+    background:var(--areia);border:1px solid transparent;border-radius:10px;
+    padding:13px 14px;resize:vertical;min-height:96px;width:100%;
+  }
+  textarea:focus{outline:none;border-color:var(--argila);background:#f2ebdf}
+  textarea::placeholder{color:#a89e92;font-style:italic}
+
+  .nota{
+    background:var(--areia);border-radius:10px;padding:14px 16px;
+    font-size:15px;line-height:1.6;text-align:left;white-space:pre-wrap;
+    color:var(--terra);
+  }
+
+  .historico{margin-top:2px}
+  .historico summary{
+    font-family:system-ui,sans-serif;font-size:12.5px;color:var(--pedra);
+    cursor:pointer;list-style:none;text-align:center;padding:8px;letter-spacing:.04em;
+  }
+  .historico summary::-webkit-details-marker{display:none}
+  .historico summary:hover{color:var(--argila)}
+  .hist-item{
+    border-top:1px solid var(--linha);padding:12px 2px;
+    font-size:14px;line-height:1.55;
+  }
+  .hist-data{
+    font-family:system-ui,sans-serif;font-size:11px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--pedra);font-weight:600;
+  }
+  .hist-nota{color:var(--terra);white-space:pre-wrap;margin-top:5px;font-size:14.5px}
+  .hist-vazio{color:var(--pedra);font-style:italic;font-size:14px;text-align:center;padding:12px}
+
+  .btn-cron-pronto{
+    background:#5c6b52;
+    color:#f7f3ec;
+    border-color:#5c6b52;
+  }
+  .cronometro{
+    display:flex;align-items:center;justify-content:center;gap:14px;
+    background:var(--areia);border-radius:10px;padding:13px;
+  }
+  .tempo{font-family:system-ui,sans-serif;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .btn-cron{
+    font-family:system-ui,sans-serif;font-size:12.5px;font-weight:600;letter-spacing:.06em;
+    text-transform:uppercase;border:1px solid var(--pedra);background:transparent;
+    color:var(--pedra);padding:8px 14px;border-radius:7px;cursor:pointer;transition:.18s;
+  }
+  .btn-cron:hover{background:var(--pedra);color:var(--papel)}
+
+  .acoes{display:flex;flex-direction:column;gap:9px;margin-top:2px}
+  .btn{
+    font-family:inherit;font-size:16px;padding:15px;border-radius:11px;cursor:pointer;
+    border:1px solid transparent;transition:.18s;width:100%;
+  }
+  .btn-principal{background:var(--musgo);color:#fbf9f4;font-weight:600}
+  .btn-principal:hover{background:#4b5944}
+  .btn-suave{background:transparent;border-color:var(--linha);color:var(--pedra);font-size:14.5px}
+  .btn-suave:hover{border-color:var(--pedra)}
+
+  .registro{background:#fffdf9;border:1px solid var(--linha);border-radius:16px;padding:24px 20px;display:flex;flex-direction:column;gap:16px;text-align:center}
+  .registro .selo{
+    font-family:system-ui,sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--musgo);font-weight:700;
+  }
+  .registro p{font-size:16.5px;line-height:1.6}
+  .registro .frase{font-style:italic;color:var(--pedra);font-size:15px}
+
+  .grafico{display:flex;flex-direction:column;gap:9px;padding-top:4px}
+  .monitor{
+    background:#222a20;
+    border:1px solid #2f3a2b;
+    border-radius:14px;
+    padding:9px 11px 7px;
+    box-shadow:inset 0 0 26px rgba(0,0,0,.4), 0 1px 2px rgba(63,54,48,.08);
+  }
+  .monitor-topo{
+    display:flex;justify-content:space-between;align-items:center;
+    font-family:ui-monospace,"SF Mono",Menlo,monospace;
+    font-size:8.5px;letter-spacing:.24em;text-transform:uppercase;
+    color:rgba(158,209,122,.5);margin-bottom:3px;
+  }
+  .monitor-topo .sinal{
+    width:5px;height:5px;border-radius:50%;background:#9ed17a;
+    box-shadow:0 0 6px rgba(158,209,122,.9);
+    animation:pisca 2.4s ease-in-out infinite;
+  }
+  @keyframes pisca{0%,100%{opacity:.35}50%{opacity:1}}
+  .monitor svg{width:100%;height:auto;display:block}
+  svg{display:block;overflow:visible}
+  .legenda{font-size:13px;color:var(--pedra);font-style:italic;text-align:center;line-height:1.5}
+
+  .rodape{
+    text-align:center;font-family:system-ui,sans-serif;font-size:10.5px;
+    color:#a89e92;line-height:1.6;padding-top:10px;border-top:1px solid var(--linha);
+  }
+
+  .vazio{text-align:center;font-size:14px;color:var(--pedra);font-style:italic;padding:14px 0}
+
+  .escrita{background:#fffdf9;border:1px solid var(--linha);border-radius:16px;padding:22px 20px;display:flex;flex-direction:column;gap:15px}
+  .escrita h2{font-size:20px;line-height:1.3;font-weight:normal}
+  .instrucoes{font-size:14.5px;line-height:1.65;color:var(--pedra)}
+  .instrucoes p{margin-bottom:9px}
+  .instrucoes p:last-child{margin-bottom:0}
+  .instrucoes strong{color:var(--terra);font-weight:600}
+  .alerta{
+    background:#f4ece2;border-left:2px solid var(--argila);border-radius:0 8px 8px 0;
+    padding:11px 13px;font-size:13.5px;line-height:1.55;color:var(--pedra);font-style:italic;
+  }
+  #campo-escrita{min-height:200px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="marca">Pulso</div>
+    <div class="sub">a vida não pede linha reta</div>
+  </header>
+
+  <!-- ===== TELA 1: ESTADO ===== -->
+  <section id="tela-estado" class="tela ativa">
+    <div class="pergunta">Como você está agora?</div>
+    <div class="estados">
+      <button class="estado" data-estado="travado"><span class="ponto"></span>Travado — sei o que fazer e não saio do lugar</button>
+      <button class="estado" data-estado="ansioso"><span class="ponto"></span>Ansioso — o peito apertado, a cabeça correndo</button>
+      <button class="estado" data-estado="triste"><span class="ponto"></span>Triste — com o peso de algo que perdi</button>
+      <button class="estado" data-estado="raiva"><span class="ponto"></span>Com raiva — algo meu foi desrespeitado</button>
+      <button class="estado" data-estado="bem"><span class="ponto"></span>Bem — as coisas estão fluindo hoje</button>
+      <button class="estado escrever" id="btn-escrever"><span class="ponto"></span>Escrever — só colocar para fora o que está dentro</button>
+    </div>
+    <div class="grafico">
+      <div class="monitor">
+        <div class="monitor-topo">
+          <span>sinais vitais</span>
+          <span class="sinal"></span>
+        </div>
+        <svg id="onda" viewBox="0 0 400 104" preserveAspectRatio="xMidYMid meet">
+          <g id="grade-onda" stroke="rgba(158,209,122,.09)" stroke-width="1"></g>
+          <path id="linha-onda" fill="none" stroke="#9ed17a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+          <g id="pontos-onda"></g>
+        </svg>
+      </div>
+      <div class="legenda" id="legenda-onda">Sem registros ainda. Seu pulso começa quando você abrir aqui.</div>
+    </div>
+  </section>
+
+  <!-- ===== TELA 2: MISSÃO ===== -->
+  <section id="tela-missao" class="tela">
+    <div class="missao">
+      <div class="etiqueta" id="m-nivel"></div>
+      <h2 id="m-titulo"></h2>
+      <div class="porque" id="m-porque"></div>
+      <div class="acao" id="m-acao"></div>
+      <div class="campo">
+        <label class="campo-rotulo" for="campo-nota" id="campo-rotulo">O que você fez</label>
+        <textarea id="campo-nota" placeholder="Escreva aqui mesmo — não precisa de papel nem de outro lugar."></textarea>
+      </div>
+      <div class="cronometro" id="m-cron" style="display:none">
+        <div class="tempo" id="m-tempo">15:00</div>
+        <button class="btn-cron" id="m-btn-cron">Iniciar</button>
+      </div>
+    </div>
+    <div class="acoes">
+      <button class="btn btn-principal" id="btn-fiz">Fiz mesmo assim</button>
+      <button class="btn btn-suave" id="btn-nao">Hoje não deu</button>
+    </div>
+  </section>
+
+  <!-- ===== TELA 3: ESCRITA LIVRE ===== -->
+  <section id="tela-escrita" class="tela">
+    <div class="escrita">
+      <div class="etiqueta">Escrita livre</div>
+      <h2>Escreva sem parar de pensar</h2>
+      <div class="instrucoes">
+        <p>Durante os próximos minutos, escreva <strong>continuamente</strong> sobre o que você está sentindo agora e sobre o que isso significa para você. Não se preocupe com ortografia, gramática ou coerência. Se travar, repita a última frase e siga.</p>
+        <p>O que transforma dor em sentido não é desabafar — é <strong>ligar o que você sente ao que aquilo significa</strong>. Escreva sobre as duas coisas.</p>
+      </div>
+      <div class="alerta">Se o assunto ainda está cru demais — aconteceu agora e dói muito — talvez não seja o momento. Escrever sobre um trauma logo depois dele pode piorar antes de melhorar. Se for esse o caso, volte quando tiver um pouco mais de chão.</div>
+      <div class="cronometro" style="display:flex">
+        <div class="tempo" id="e-tempo">10:00</div>
+        <button class="btn-cron" id="e-btn-cron">Iniciar</button>
+      </div>
+      <div class="campo">
+        <label class="campo-rotulo" for="campo-escrita">Seu texto</label>
+        <textarea id="campo-escrita" placeholder="Escreva aqui. Ninguém além de você vai ler isto."></textarea>
+      </div>
+    </div>
+    <div class="acoes">
+      <button class="btn btn-principal" id="btn-salvar-escrita">Guardar o que escrevi</button>
+      <button class="btn btn-suave" id="btn-voltar-escrita">Voltar</button>
+    </div>
+  </section>
+
+  <!-- ===== TELA 4: REGISTRO ===== -->
+  <section id="tela-registro" class="tela">
+    <div class="registro">
+      <div class="selo" id="r-selo"></div>
+      <p id="r-texto"></p>
+      <div class="nota" id="r-nota" style="display:none"></div>
+      <div class="frase" id="r-frase"></div>
+    </div>
+    <div class="grafico">
+      <div class="monitor">
+        <div class="monitor-topo">
+          <span>sinais vitais</span>
+          <span class="sinal"></span>
+        </div>
+        <svg id="onda2" viewBox="0 0 400 104" preserveAspectRatio="xMidYMid meet">
+          <g id="grade-onda2" stroke="rgba(158,209,122,.09)" stroke-width="1"></g>
+          <path id="linha-onda2" fill="none" stroke="#9ed17a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+          <g id="pontos-onda2"></g>
+        </svg>
+      </div>
+      <div class="legenda" id="legenda-onda2"></div>
+    </div>
+    <button class="btn btn-suave" id="btn-voltar">Voltar ao início</button>
+    <details class="historico" id="historico">
+      <summary>Ver o que já escrevi</summary>
+      <div id="lista-historico"></div>
+    </details>
+  </section>
+
+  <div class="rodape">
+    Ferramenta de autogestão. Não substitui acompanhamento psicológico.
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var CHAVE = "pulso_registros_v1";
+
+  // ---------- MISSÕES (apenas as que o Henrique viveu na pele) ----------
+  // Cada estado tem uma lista. Quando tem duas ou mais, elas alternam a cada
+  // vez que a pessoa repete aquele estado no dia — a missão volta porque a
+  // emoção voltou, mas nunca com o mesmo texto duas vezes seguidas.
+  // Triste, com raiva e bem ficam com UMA missão só, por decisão dele:
+  // melhor uma ferramenta certa repetida do que duas forçadas.
+  var MISSOES = {
+    travado: [
+      {
+        nivel: "Missão · Destravar",
+        titulo: "O Canteiro de Obras",
+        porque: "O que ficou pela metade não precisa de promessa de conclusão. Precisa de quinze minutos de suor.",
+        acao: "Escolha um projeto que você largou porque <strong>ficou difícil</strong>. Não o mais urgente — o mais abandonado. Dedique <strong>15 minutos</strong> a ele. Não prometa terminar. Prometa suar.",
+        cron: 15,
+        rotulo: "O que você fez nesses minutos",
+        dica: "Um passo, por menor que pareça."
+      },
+      {
+        nivel: "Missão · Coragem",
+        titulo: "O Vou Mesmo Assim",
+        porque: "A coragem não é ausência de medo. É o medo presente e a perna que se move de qualquer jeito.",
+        acao: "Escolha <strong>uma ação que te dá medo ou vergonha</strong> — a conversa difícil, o pedido, o conteúdo que você não publica. Faça. Depois volte aqui e registre, mesmo que tenha saído torto.",
+        cron: 0,
+        rotulo: "O que você fez com medo",
+        dica: "O que te dava medo, e o que você fez mesmo assim."
+      }
+    ],
+    ansioso: [
+      {
+        nivel: "Missão · Presença",
+        titulo: "O Passageiro Indesejado",
+        porque: "A ação não é possível depois que a ansiedade passa. Ela é possível com a ansiedade no banco de trás.",
+        acao: "Pegue uma tarefa que você está deixando para <strong>quando estiver melhor</strong>. Faça agora. Trate a ansiedade como um passageiro chato: ele reclama, você dirige. <strong>Não pare o carro para discutir.</strong>",
+        cron: 10,
+        rotulo: "O que você fez com o passageiro a bordo",
+        dica: "O que a ansiedade dizia, e o que você fez mesmo assim."
+      },
+      {
+        nivel: "Missão · Distância",
+        titulo: "O Rótulo Honesto",
+        porque: "Você não é o que a sua mente diz. Existe uma diferença entre ter o pensamento e obedecer a ele.",
+        acao: "Escolha o pensamento que está te paralisando agora e escreva assim: <strong>\"Neste momento, minha mente está me contando a história de que…\"</strong> Complete sem corrigir. Repare na distância que aparece entre você e o pensamento.",
+        cron: 0,
+        rotulo: "A história que sua mente está contando",
+        dica: "Comece com: Neste momento, minha mente está me contando a história de que…"
+      }
+    ],
+    triste: [
+      {
+        nivel: "Missão · Sentido",
+        titulo: "A Bússola da Dor",
+        porque: "Algumas dores não passam porque falam de coisas preciosas. Ela não é um defeito — é um endereço.",
+        acao: "Pegue a sua maior dor de hoje. Em vez de tentar fazê-la sumir, responda por escrito: <strong>o que essa dor diz sobre o que eu amo?</strong> Depois, dê um passo pequeno em direção àquilo que ela aponta.",
+        cron: 0,
+        rotulo: "O que essa dor diz sobre o que você ama",
+        dica: "Escreva sem corrigir. Ninguém vai ler além de você."
+      }
+    ],
+    raiva: [
+      {
+        nivel: "Missão · Limite",
+        titulo: "A Bússola da Raiva",
+        porque: "A raiva costuma apontar para um limite violado. Ela é informação, não é ordem para atacar nem para engolir.",
+        acao: "Escreva em uma frase <strong>qual limite seu foi atravessado</strong>. Depois transforme isso em uma ação concreta e proporcional que você consegue fazer hoje — mesmo tremendo.",
+        cron: 0,
+        rotulo: "Que limite foi atravessado — e o que você vai fazer",
+        dica: "Uma frase para o limite. Uma para a ação."
+      }
+    ],
+    bem: [
+      {
+        nivel: "Missão · Realidade",
+        titulo: "O Inventário da Instabilidade",
+        porque: "Também é imaturo exigir que o bom dure para sempre. Hoje é dia de reparar no movimento, não de segurar a onda.",
+        acao: "Liste <strong>3 imprevistos</strong> desta semana — inclusive os pequenos. Ao lado de cada um, onde você escreveria \"problema\", escreva <strong>\"dinâmica da vida\"</strong>. E repare: você continuou.",
+        cron: 0,
+        rotulo: "Os 3 imprevistos da semana",
+        dica: "Um por linha. Um deles pode ser bem pequeno."
+      }
+    ]
+  };
+
+  var ROTULO = {
+    travado:"Travado", ansioso:"Ansioso", triste:"Triste", raiva:"Com raiva", bem:"Bem",
+    escrita:"Escrita livre"
+  };
+
+  // ---------- ESTADO ----------
+  var estadoAtual = null;
+  var missaoAtual = null;
+  // O Safari em modo privado e alguns modos de navegacao bloqueiam o
+  // localStorage: getItem e setItem lancam excecao. Antes o app engolia o erro e
+  // parecia "nao salvar nada". Agora ha uma copia em memoria (a sessao continua
+  // funcionando) e um aviso honesto quando a gravacao permanente falha.
+  var memória = null;        // copia viva da sessao
+  var storageOk = true;      // ja conseguimos gravar alguma vez?
+
+  function lerStorage(){
+    try{
+      var bruto = localStorage.getItem(CHAVE);
+      if(!bruto) return [];
+      var lista = JSON.parse(bruto);
+      return Array.isArray(lista) ? lista : [];
+    }catch(e){
+      return null;   // null = storage indisponivel (nao confundir com "vazio")
+    }
+  }
+
+  function carregar(){
+    var doDisco = lerStorage();
+    if(doDisco === null){
+      storageOk = false;
+      return memória ? memória.slice() : [];
+    }
+    if(memória === null){ memória = doDisco.slice(); }
+    return doDisco;
+  }
+
+  function salvar(lista){
+    memória = lista.slice();
+    try{
+      localStorage.setItem(CHAVE, JSON.stringify(lista));
+      storageOk = true;
+    }catch(e){
+      storageOk = false;
+      avisarStorage();
+    }
+  }
+
+  var avisoJaMostrado = false;
+  // Descobre POR QUE o Pulso nao consegue gravar, sem chutar.
+  //   "moldura" -> a pagina esta dentro de uma visualizacao com sandbox
+  //                (origem opaca): nenhum navegador libera storage aqui.
+  //   "bloqueio" -> o navegador recusou o armazenamento (privacidade,
+  //                 cookies bloqueados, arquivo local, cota).
+  function motivoDoBloqueio(){
+    try{
+      if(window.self !== window.top) return "moldura";
+    }catch(e){
+      // acessar window.top deu excecao: estamos em outra origem, logo, em moldura
+      return "moldura";
+    }
+    if(location.protocol === "file:") return "arquivo";
+    return "bloqueio";
+  }
+
+  function avisarStorage(){
+    if(avisoJaMostrado) return;
+    avisoJaMostrado = true;
+    var tela = document.getElementById("tela-registro");
+    if(!tela) return;
+
+    var motivo = motivoDoBloqueio();
+    var texto;
+
+    if(motivo === "moldura"){
+      texto = "<strong>Esta página está abrindo dentro de outra página</strong>, "
+        + "e assim o navegador não deixa o Pulso gravar. Não é o seu aparelho nem o modo privado — "
+        + "acontece com qualquer pessoa, em qualquer navegador. O que você marcar agora vale só nesta sessão. "
+        + "Para o registro ficar guardado, abra o Pulso pelo endereço dele, direto no navegador.";
+    } else if(motivo === "arquivo"){
+      texto = "<strong>Você abriu o Pulso como arquivo local</strong>, e nesse modo o navegador "
+        + "não guarda os registros de um jeito confiável. O que você marcar vale nesta sessão. "
+        + "Para guardar de verdade, abra pelo endereço do app na internet.";
+    } else {
+      texto = "<strong>O navegador não autorizou o Pulso a guardar os registros.</strong> "
+        + "Isso acontece quando o armazenamento do site está bloqueado ou restrito — por exemplo "
+        + "com cookies bloqueados, navegação privada, ou uma extensão de privacidade ativa. "
+        + "O que você marcar agora vale só nesta sessão. Para guardar, libere o armazenamento "
+        + "para este site nas configurações do navegador.";
+    }
+
+    var av = document.createElement("div");
+    av.className = "legenda";
+    av.style.cssText = "margin-top:18px;padding:12px 14px;border:1px dashed #a8705a;border-radius:10px;line-height:1.5";
+    av.innerHTML = texto;
+    tela.appendChild(av);
+  }
+
+  function nomeDoNavegador(){
+    var ua = navigator.userAgent || "";
+    if(/CriOS/i.test(ua)) return "Chrome no iPhone";
+    if(/FxiOS/i.test(ua)) return "Firefox no iPhone";
+    if(/Safari/i.test(ua) && /iPhone|iPad|iPod/i.test(ua)) return "Safari";
+    return "este navegador";
+  }
+
+  function hoje(){
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+
+  function registrar(fez){
+    pararCron();
+    var lista = carregar();
+    var nota = "";
+    var campo = document.getElementById("campo-nota");
+    if(campo){ nota = (campo.value || "").trim(); }
+    // Sem limite de registros por dia: o Pulso é por momento, não por dia.
+    lista.push({ data: hoje(), hora: new Date().toISOString(), fez: fez, estado: estadoAtual, valor: fez ? 1 : -1, nota: nota });
+    salvar(lista);
+    if(campo){ campo.value = ""; }
+  }
+
+  function mostrarNota(texto){
+    var bloco = document.getElementById("r-nota");
+    if(texto && texto.length){
+      bloco.textContent = texto;
+      bloco.style.display = "block";
+    } else {
+      bloco.textContent = "";
+      bloco.style.display = "none";
+    }
+  }
+
+  // Histórico: o que a pessoa escreveu, para reler sem sair do app.
+  function desenharHistorico(){
+    var lista = carregar();
+    var alvo = document.getElementById("lista-historico");
+    while(alvo.firstChild){ alvo.removeChild(alvo.firstChild); }
+
+    if(!lista.length){
+      var v = document.createElement("div");
+      v.className = "hist-vazio";
+      v.textContent = "Ainda não há registros. O que você marcar e escrever aparece aqui.";
+      alvo.appendChild(v);
+      return;
+    }
+
+    // Mostra os registros que tem nota E os que nao tem: o historico e dos
+    // momentos, nao so do texto. Sem isto, quem clica sem escrever nao ve nada.
+    var comNota = lista.slice();
+    var semTexto = 0;
+
+    comNota.reverse();
+    for(var i = 0; i < comNota.length; i++){
+      var item = document.createElement("div");
+      item.className = "hist-item";
+
+      var data = document.createElement("div");
+      data.className = "hist-data";
+      var p = comNota[i].data.split("-");
+      var quando = p[2] + "/" + p[1];
+      if(comNota[i].hora){
+        var h = new Date(comNota[i].hora);
+        if(!isNaN(h.getTime())){
+          quando += " · " + String(h.getHours()).padStart(2,"0") + "h" + String(h.getMinutes()).padStart(2,"0");
+        }
+      }
+      data.textContent = quando + " · " + (ROTULO[comNota[i].estado] || "");
+
+      var nota = document.createElement("div");
+      nota.className = "hist-nota";
+      if(comNota[i].nota && comNota[i].nota.length){
+        nota.textContent = comNota[i].nota;
+      } else {
+        nota.textContent = "Sem anotação desta vez.";
+        nota.style.opacity = "0.55";
+        nota.style.fontStyle = "italic";
+        semTexto++;
+      }
+
+      item.appendChild(data);
+      item.appendChild(nota);
+      alvo.appendChild(item);
+    }
+
+    if(lista.length){
+      var cont = document.createElement("div");
+      cont.className = "hist-vazio";
+      cont.style.marginTop = "10px";
+      cont.textContent = lista.length === 1
+        ? "1 registro guardado."
+        : lista.length + " registros guardados.";
+      alvo.appendChild(cont);
+    }
+  }
+
+  // ---------- MONITOR DE SINAIS VITAIS ----------
+  // Traçado no estilo de um monitor de ECG: linha de base, grade de papel
+  // milimetrado, picos para os momentos em que a pessoa agiu e vales para os
+  // momentos em que não deu. Pode haver vários registros no mesmo dia: o que
+  // importa é o momento, não o dia. Ausência de registro é apenas linha de base —
+  // nunca vira falha, nunca quebra o traçado, nunca aparece como "zero".
+  var LARGURA = 400, ALTURA = 104, BASE = 62;
+
+  function grade(idGrade, idMonitor){
+    var g = document.getElementById(idGrade);
+    if(!g) return;
+    while(g.firstChild){ g.removeChild(g.firstChild); }
+    var ns = "http://www.w3.org/2000/svg";
+    // Papel milimetrado: quadros grandes a cada 40px, pequenos a cada 8px.
+    for(var x = 0; x <= LARGURA; x += 8){
+      var l = document.createElementNS(ns, "line");
+      l.setAttribute("x1", x); l.setAttribute("y1", 0);
+      l.setAttribute("x2", x); l.setAttribute("y2", ALTURA);
+      l.setAttribute("stroke-width", (x % 40 === 0) ? 1 : 0.5);
+      g.appendChild(l);
+    }
+    for(var y = 0; y <= ALTURA; y += 8){
+      var h = document.createElementNS(ns, "line");
+      h.setAttribute("x1", 0); h.setAttribute("y1", y);
+      h.setAttribute("x2", LARGURA); h.setAttribute("y2", y);
+      h.setAttribute("stroke-width", (y % 40 === 0) ? 1 : 0.5);
+      g.appendChild(h);
+    }
+  }
+
+  function desenhar(prefixo){
+    // A escrita livre fica de fora: ela é processo, não é ação a ser contada no monitor.
+    var lista = carregar().filter(function(r){ return !r.escrita; }).slice(-21);
+    var ehTela1 = (prefixo === "1");
+    var path  = document.getElementById(ehTela1 ? "linha-onda" : "linha-onda2");
+    var grupo = document.getElementById(ehTela1 ? "pontos-onda" : "pontos-onda2");
+    var legenda = document.getElementById(ehTela1 ? "legenda-onda" : "legenda-onda2");
+
+    grade(ehTela1 ? "grade-onda" : "grade-onda2");
+
+    while(grupo.firstChild){ grupo.removeChild(grupo.firstChild); }
+
+    if(!lista.length){
+      // Sem registros: só a linha de base, viva e plana. Nunca um vazio.
+      path.setAttribute("d", "M 0 " + BASE + " L " + LARGURA + " " + BASE);
+      if(legenda) legenda.textContent = "Sem registros ainda. A linha está em repouso — ela se move quando você aparecer aqui.";
+      return;
+    }
+
+    var passo = (lista.length > 1) ? (LARGURA - 24) / (lista.length - 1) : 0;
+    var pontos = [];
+
+    for(var i = 0; i < lista.length; i++){
+      var x = (lista.length === 1) ? LARGURA / 2 : 12 + i * passo;
+      // Cada estado tem uma altura de pico própria, como uma onda com forma
+      // reconhecível: "bem" sobe mais, "travado" mergulha mais.
+      var alturas = { bem: 34, ansioso: 22, triste: 16, raiva: 26, travado: 10 };
+      var forma = alturas[lista[i].estado] || 20;
+      var dir = lista[i].fez ? -1 : 1;   // -1 sobe (agiu), +1 desce (não deu)
+      var y = BASE + dir * forma * 0.82 + ((i % 3) - 1) * 1.5;
+      pontos.push({ x: x, y: y, fez: lista[i].fez });
+    }
+
+    // Traçado com batimento: sobe reto, pico agudo, desce, e volta à base.
+    var d = "M 0 " + BASE;
+    var anterior = { x: 0, y: BASE };
+    for(var j = 0; j < pontos.length; j++){
+      var pt = pontos[j];
+      var meioX = (anterior.x + pt.x) / 2;
+      // pequeno artefato antes do pico, como numa leitura real
+      d += " L " + (pt.x - 4).toFixed(1) + " " + BASE;
+      d += " L " + pt.x.toFixed(1) + " " + pt.y.toFixed(1);
+      d += " L " + (pt.x + 4).toFixed(1) + " " + BASE;
+      anterior = pt;
+    }
+    d += " L " + LARGURA + " " + BASE;
+    path.setAttribute("d", d);
+
+    for(var k = 0; k < pontos.length; k++){
+      var c = document.createElementNS("http://www.w3.org/2000/svg","circle");
+      c.setAttribute("cx", pontos[k].x);
+      c.setAttribute("cy", pontos[k].y);
+      c.setAttribute("r", 2.6);
+      c.setAttribute("fill", pontos[k].fez ? "#9ed17a" : "#c08a6e");
+      grupo.appendChild(c);
+    }
+
+    var feitos = lista.filter(function(r){ return r.fez; }).length;
+    if(legenda){
+      if(feitos === lista.length){
+        legenda.textContent = "Em todos os momentos em que você apareceu aqui, você agiu. Isso é constância, não é sorte.";
+      } else if(feitos === 0){
+        legenda.textContent = "Nenhuma ação registrada — e nenhum julgamento. A linha desceu. Ela volta a subir no próximo momento.";
+      } else {
+        legenda.textContent = "Teve baixos, mas o traçado continuou. É assim que parece uma vida de verdade.";
+      }
+    }
+  }
+
+  // ---------- NAVEGAÇÃO ----------
+  function mostrar(id){
+    var telas = document.querySelectorAll(".tela");
+    for(var i = 0; i < telas.length; i++){ telas[i].classList.remove("ativa"); }
+    document.getElementById(id).classList.add("ativa");
+  }
+
+  // ---------- CRONÔMETRO ----------
+  var intervalo = null;
+  var segundosRestantes = 0;
+
+  function pararCron(){
+    if(intervalo){ clearInterval(intervalo); intervalo = null; }
+  }
+
+  function formatarTempo(s){
+    var m = Math.floor(s / 60);
+    var seg = s % 60;
+    return String(m).padStart(2,"0") + ":" + String(seg).padStart(2,"0");
+  }
+
+  function iniciarCron(minutos){
+    pararCron();
+    segundosRestantes = minutos * 60;
+    var visor = document.getElementById("m-tempo");
+    var botao = document.getElementById("m-btn-cron");
+    visor.textContent = formatarTempo(segundosRestantes);
+    botao.textContent = "Iniciar";
+
+    botao.onclick = function(){
+      if(intervalo){
+        pararCron();
+        botao.textContent = "Retomar";
+        return;
+      }
+      botao.textContent = "Pausar";
+      intervalo = setInterval(function(){
+        segundosRestantes--;
+        if(segundosRestantes <= 0){
+          pararCron();
+          visor.textContent = "00:00";
+          botao.textContent = "Feito";
+          botao.classList.add("btn-cron-pronto");
+          // O botao do cronometro NAO registra sozinho e NAO mexe no botao
+          // principal. Ele apenas aponta o caminho: quem decide e a pessoa,
+          // nos dois botoes que continuam ali do mesmo jeito.
+          botao.onclick = function(){
+            var principal = document.getElementById("btn-fiz");
+            if(principal) principal.focus();
+          };
+          return;
+        }
+        visor.textContent = formatarTempo(segundosRestantes);
+      }, 1000);
+    };
+  }
+
+  // ---------- ESCRITA LIVRE ----------
+  // Não entra no monitor: escrever é processo, não é ação a contar.
+  var cronEscrita = null;
+  var segEscrita = 600;
+
+  function formatarT(s){
+    var m = Math.floor(s / 60), seg = s % 60;
+    return String(m).padStart(2,"0") + ":" + String(seg).padStart(2,"0");
+  }
+
+  function pararCronEscrita(){
+    if(cronEscrita){ clearInterval(cronEscrita); cronEscrita = null; }
+  }
+
+  function prepararEscrita(){
+    pararCronEscrita();
+    segEscrita = 600;
+    document.getElementById("e-tempo").textContent = formatarT(segEscrita);
+    var b = document.getElementById("e-btn-cron");
+    b.textContent = "Iniciar";
+    b.onclick = function(){
+      if(cronEscrita){ pararCronEscrita(); b.textContent = "Retomar"; return; }
+      b.textContent = "Pausar";
+      cronEscrita = setInterval(function(){
+        segEscrita--;
+        if(segEscrita <= 0){
+          pararCronEscrita();
+          document.getElementById("e-tempo").textContent = "00:00";
+          b.textContent = "Tempo";
+          return;
+        }
+        document.getElementById("e-tempo").textContent = formatarT(segEscrita);
+      }, 1000);
+    };
+  }
+
+  function salvarEscrita(){
+    pararCronEscrita();
+    var campo = document.getElementById("campo-escrita");
+    var texto = campo ? (campo.value || "").trim() : "";
+    if(texto.length){
+      var lista = carregar();
+      lista.push({ data: hoje(), hora: new Date().toISOString(), fez: true, estado: "escrita", valor: 0, nota: texto, escrita: true });
+      salvar(lista);
+      if(campo) campo.value = "";
+    }
+    estadoAtual = null;
+    desenharHistorico();
+    mostrar("tela-registro");
+    document.getElementById("r-selo").textContent = "Guardado";
+    document.getElementById("r-texto").textContent = "Fica aqui, só para você. Não entra no monitor — escrever é processo, não é ponto a ser contado.";
+    document.getElementById("r-nota").style.display = "none";
+    document.getElementById("r-frase").textContent = "\"Algumas coisas só viram sentido depois de escritas.\"";
+    desenhar("2");
+  }
+
+  // ---------- ESCOLHA DA MISSÃO ----------
+  // Alterna dentro do estado: 1º uso do dia pega a primeira, 2º pega a segunda,
+  // 3º volta para a primeira. Conta pelo que JÁ foi registrado hoje naquele estado.
+  function escolherMissao(estado){
+    var lista = MISSOES[estado] || [];
+    if(!lista.length) return null;
+    if(lista.length === 1) return lista[0];
+
+    var registros = carregar();
+    var deHoje = registros.filter(function(r){
+      return r.data === hoje() && r.estado === estado && !r.escrita;
+    });
+    var indice = deHoje.length % lista.length;
+    return lista[indice];
+  }
+
+  // ---------- EVENTOS ----------
+  var botoesEstado = document.querySelectorAll(".estado");
+  for(var i = 0; i < botoesEstado.length; i++){
+    botoesEstado[i].addEventListener("click", function(){
+      estadoAtual = this.getAttribute("data-estado");
+      missaoAtual = escolherMissao(estadoAtual);
+
+      document.getElementById("m-nivel").textContent = missaoAtual.nivel;
+      document.getElementById("m-titulo").textContent = missaoAtual.titulo;
+      document.getElementById("m-porque").textContent = missaoAtual.porque;
+      document.getElementById("m-acao").innerHTML = missaoAtual.acao;
+
+      var rotulo = document.getElementById("campo-rotulo");
+      var campo = document.getElementById("campo-nota");
+      rotulo.textContent = missaoAtual.rotulo || "O que você fez";
+      campo.placeholder = missaoAtual.dica || "Escreva aqui mesmo.";
+      campo.value = "";
+
+      var blocoCron = document.getElementById("m-cron");
+      if(missaoAtual.cron && missaoAtual.cron > 0){
+        blocoCron.style.display = "flex";
+        iniciarCron(missaoAtual.cron);
+      } else {
+        pararCron();
+        blocoCron.style.display = "none";
+      }
+
+      mostrar("tela-missao");
+    });
+  }
+
+  document.getElementById("btn-fiz").addEventListener("click", function(){
+    pararCron();
+    var campo = document.getElementById("campo-nota");
+    var texto = campo ? (campo.value || "").trim() : "";
+    registrar(true);
+    document.getElementById("r-selo").textContent = "Registrado";
+    document.getElementById("r-texto").textContent = "Você fez isso levando o desconforto junto. Não é pouco — é exatamente o que a maioria não faz.";
+    mostrarNota(texto);
+    document.getElementById("r-frase").textContent = "\"A maturidade celebra o esforço e a ele dá um lugar especial.\"";
+    mostrar("tela-registro");
+    desenhar("2");
+    desenharHistorico();
+  });
+
+  document.getElementById("btn-nao").addEventListener("click", function(){
+    pararCron();
+    var campo = document.getElementById("campo-nota");
+    var texto = campo ? (campo.value || "").trim() : "";
+    registrar(false);
+    document.getElementById("r-selo").textContent = "Registrado do mesmo jeito";
+    document.getElementById("r-texto").textContent = "Hoje a onda desceu. Isso não apaga nada do que você já fez, e amanhã não começa do zero.";
+    mostrarNota(texto);
+    document.getElementById("r-frase").textContent = "\"A estabilidade é uma utopia. O movimento, não.\"";
+    mostrar("tela-registro");
+    desenhar("2");
+    desenharHistorico();
+  });
+
+  document.getElementById("btn-voltar").addEventListener("click", function(){
+    pararCron();
+    estadoAtual = null;
+    document.getElementById("tela-estado").querySelectorAll(".estado").forEach(function(b){
+      b.disabled = false;
+    });
+    mostrar("tela-estado");
+    desenhar("1");
+  });
+
+  document.getElementById("btn-escrever").addEventListener("click", function(){
+    prepararEscrita();
+    mostrar("tela-escrita");
+  });
+
+  document.getElementById("btn-salvar-escrita").addEventListener("click", salvarEscrita);
+
+  document.getElementById("btn-voltar-escrita").addEventListener("click", function(){
+    pararCronEscrita();
+    estadoAtual = null;
+    mostrar("tela-estado");
+    desenhar("1");
+  });
+
+  // ---------- INÍCIO ----------
+  desenhar("1");
+
+  // Se já houve registro hoje, mostra o último — nunca bloqueia um novo.
+  (function(){
+    var lista = carregar();
+    var deHoje = lista.filter(function(r){ return r.data === hoje(); });
+    if(deHoje.length){
+      var ultimo = deHoje[deHoje.length - 1];
+      var hora = "";
+      if(ultimo.hora){
+        var h = new Date(ultimo.hora);
+        if(!isNaN(h.getTime())){
+          hora = " às " + String(h.getHours()).padStart(2,"0") + "h" + String(h.getMinutes()).padStart(2,"0");
+        }
+      }
+      var aviso = document.createElement("div");
+      aviso.className = "legenda";
+      aviso.style.marginTop = "-6px";
+      aviso.textContent = "Hoje você já parou aqui" + hora + " (" + (ROTULO[ultimo.estado] || "") + "). Se mudou desde então, é só responder de novo.";
+      document.getElementById("tela-estado").insertBefore(aviso, document.querySelector(".grafico"));
+    }
+  })();
+
+})();
+</script>
+</body>
+</html>
